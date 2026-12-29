@@ -2,9 +2,31 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="assets/app-192.png"><link rel="manifest" href="assets/manifest.json">
 <link rel="manifest" href="manifest.json"><title>NBA Predictor</title>
-<style>:root{color-scheme:light dark}body{font-family:system-ui;margin:0 auto;max-width:640px;padding:env(safe-area-inset-top) 12px 40px}
-.top{position:sticky;top:0;background:Canvas;padding:10px 0}input{width:100%}details{border:1px solid #8886;border-radius:12px;padding:12px;margin:10px 0}
-.j{margin-top:10px;border-top:1px solid #8884;padding-top:8px}.o{display:inline-block;background:#1a7f4b;color:#fff;border-radius:8px;padding:4px 8px;margin:4px 4px 0 0}small{opacity:.7}nav{display:flex;gap:4px;flex-wrap:wrap}button,select,input{font-size:16px;padding:6px}label{display:block;margin:8px 0}.x{overflow-x:auto}table{border-collapse:collapse;font-size:13px;white-space:nowrap}td,th{border-bottom:1px solid #8884;padding:4px}</style>
+<style>
+@import url("https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Semi+Condensed:wght@700&display=swap");
+:root{color-scheme:dark;--blue:#2563ff;--teal:#14e0c8;--g:linear-gradient(110deg,var(--blue),var(--teal));--card:#0a0f16;--line:#1b2836;--mute:#8ea2b8}
+*,*:before,*:after{box-sizing:border-box}
+body{font-family:Barlow,system-ui,sans-serif;background:#000;color:#f2f7fc;margin:0 auto;max-width:640px;padding:env(safe-area-inset-top) 14px calc(40px + env(safe-area-inset-bottom));line-height:1.45}
+h2{font:700 2.4rem/1 "Barlow Semi Condensed",system-ui,sans-serif;margin:22px 0 4px;background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent;width:fit-content}
+h3{font-size:1.35rem;color:var(--teal);margin:18px 0 4px}small{color:var(--mute)}a{color:var(--teal)}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:#000;padding:12px 0}.top b{color:var(--teal);font-size:1.2rem}
+input[type=range]{width:100%;appearance:none;-webkit-appearance:none;height:8px;border-radius:9px;background:var(--g)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:5px solid var(--blue)}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin:4px 0 14px}
+nav button{border:0;border-radius:10px;background:none;color:var(--mute);font:600 .85rem Barlow,system-ui,sans-serif;padding:10px 2px}
+body:has(#tm:not([hidden])) [data-t=m],body:has(#tp:not([hidden])) [data-t=p],body:has(#tb:not([hidden])) [data-t=b],body:has(#tj:not([hidden])) [data-t=j]{background:var(--g);color:#000}
+label{display:block;margin:10px 0;color:var(--mute);font-weight:500}
+select,input:not([type=range]){display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;padding:10px 12px;color:#f2f7fc;background:var(--card);border:1px solid var(--line);border-radius:10px}
+:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}
+details[open]{border:1px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,var(--g) border-box}
+summary{cursor:pointer}summary b{font:700 1.25rem "Barlow Semi Condensed",system-ui,sans-serif}
+.j{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.o{display:inline-block;background:var(--g);color:#000;font-weight:600;border-radius:99px;padding:5px 11px;margin:6px 5px 0 0;font-size:.9rem}
+.x{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums}th{color:var(--teal);text-align:left}td,th{border-bottom:1px solid var(--line);padding:8px}
+#bres>p,#jres>p{background:var(--card);border-left:4px solid var(--teal);border-radius:10px;padding:12px}
+</style>
 <h2>NBA Predictor</h2><small id="maj">Chargement…</small>
 <div class="top"><label>Probabilité minimale : <b id="v"></b><input id="s" type="range" min="55" max="90" value="70"></label></div>
 <nav><button data-t="m">Matchs</button><button data-t="p">Prédiction</button><button data-t="b">Backtest</button><button data-t="j">Backtest joueurs</button></nav>
