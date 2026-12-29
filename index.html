@@ -1,13 +1,21 @@
 <!doctype html><html lang="fr"><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="assets/icon-192.png">
-<title>NBA Predictor</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="assets/app-192.png"><link rel="manifest" href="assets/manifest.json">
+<link rel="manifest" href="manifest.json"><title>NBA Predictor</title>
 <style>:root{color-scheme:light dark}body{font-family:system-ui;margin:0 auto;max-width:640px;padding:env(safe-area-inset-top) 12px 40px}
 .top{position:sticky;top:0;background:Canvas;padding:10px 0}input{width:100%}details{border:1px solid #8886;border-radius:12px;padding:12px;margin:10px 0}
-.j{margin-top:10px;border-top:1px solid #8884;padding-top:8px}.o{display:inline-block;background:#1a7f4b;color:#fff;border-radius:8px;padding:4px 8px;margin:4px 4px 0 0}small{opacity:.7}</style>
+.j{margin-top:10px;border-top:1px solid #8884;padding-top:8px}.o{display:inline-block;background:#1a7f4b;color:#fff;border-radius:8px;padding:4px 8px;margin:4px 4px 0 0}small{opacity:.7}nav{display:flex;gap:4px;flex-wrap:wrap}button,select,input{font-size:16px;padding:6px}label{display:block;margin:8px 0}.x{overflow-x:auto}table{border-collapse:collapse;font-size:13px;white-space:nowrap}td,th{border-bottom:1px solid #8884;padding:4px}</style>
 <h2>NBA Predictor</h2><small id="maj">Chargement…</small>
 <div class="top"><label>Probabilité minimale : <b id="v"></b><input id="s" type="range" min="55" max="90" value="70"></label></div>
-<div id="m"></div><details><summary>Fiabilité mesurée</summary><div id="q"></div></details>
+<nav><button data-t="m">Matchs</button><button data-t="p">Prédiction</button><button data-t="b">Backtest</button><button data-t="j">Backtest joueurs</button></nav>
+<section id="tm"><div id="m"></div><details><summary>Fiabilité mesurée</summary><div id="q"></div></details></section>
+<section id="tp" hidden><label>Domicile <select id="ph"></select></label><label>Repos (jours) <select id="pr"></select></label>
+<label>Extérieur <select id="pa"></select></label><label>Repos (jours) <select id="ps"></select></label><div id="pres"></div></section>
+<section id="tb" hidden><label>Saison <select id="fs"></select></label><label>Type <select id="ft"></select></label><label>Équipe <select id="fe"></select></label>
+<label>Back-to-back <select id="fb"><option>Tous</option><option value="0">Sans back-to-back</option><option value="1">Avec back-to-back</option></select></label>
+<label>Confiance min. <input id="fc" type="number" min="0" max="95" step="5" value="0"></label><div id="bres"></div></section>
+<section id="tj" hidden><label>Saison <select id="js"></select></label><label>Équipe <select id="je"></select></label><label>Statistique <select id="jt"></select></label>
+<label>Joueur <input id="jn" placeholder="Nom"></label><div id="jres"></div></section>
 <p><a href="https://www.kaggle.com/settings" target="_blank">Créer une clé API Kaggle</a></p>
 <p><small>Estimations statistiques, sans blessures ni compositions. Aucun pari n’est sûr.</small></p>
 <script>
@@ -22,5 +30,34 @@ $("q").innerHTML=Object.entries(D.qualite).map(([n,q])=>`<p><b>${n}</b> : erreur
 async function load(){try{D=JSON.parse(localStorage.d)}catch{}
 if(!D||Date.now()-Date.parse(D.genere)>864e5){try{const r=await fetch("data.json",{cache:"no-store"});if(r.ok){D=await r.json();try{localStorage.d=JSON.stringify(D)}catch{}}}catch{}}
 $("maj").textContent=D?"Données du "+new Date(D.genere).toLocaleString("fr-FR"):"Données indisponibles.";draw()}
-$("s").oninput=draw;load();
+let P,B,J;
+const get=f=>fetch(f+"?v="+encodeURIComponent(D.genere)).then(r=>r.json());
+const opts=(id,l)=>$(id).innerHTML=l.map(([v,t])=>`<option value="${v}">${e(t)}</option>`).join("");
+const uniq=(a,all)=>[["",all],...[...new Set(a)].sort().map(x=>[x,x])];
+const avg=a=>{a=a.filter(x=>x!=null);return a.length?(a.reduce((s,x)=>s+x,0)/a.length).toFixed(2):"–"};
+const table=(h,r)=>`<div class="x"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${r.map(l=>`<tr>${l.map(x=>`<td>${e(x??"–")}</td>`).join("")}</tr>`).join("")}</table></div>`;
+function overs(stats){const s=$("s").value/100;return Object.entries(stats).map(([n,x])=>{let k=-1;while(k+1<x.p.length&&x.p[k+1]>=s)k++;return k<0?"":`<span class="o">${n} : plus de ${k},5 (${Math.round(x.p[k]*100)} %)</span>`}).join("")}
+function pred(){const h=$("ph").value,a=$("pa").value,r=P.grille[[h,a,$("pr").value,$("ps").value].join("-")];
+if(!r){$("pres").textContent="Choisissez deux équipes différentes.";return}const[p,x,y,qh,qa]=r,n=i=>P.equipes.find(t=>t[0]==i)[1];
+$("pres").innerHTML=`<h3>${e(p>=50?n(h):n(a))} : ${Math.max(p,100-p).toFixed(1)} %</h3><p>Score ${x} – ${y} · écart ${(x-y).toFixed(1)} · total ${(x+y).toFixed(1)}</p>`+
+table(["Équipe","Q1","Q2","Q3","Q4"],[[n(h),...qh],[n(a),...qa]])+`<p><small>Joueurs : projection de leur prochain match, non ajustée à cette affiche.</small></p>`+
+P.joueurs.filter(j=>j.equipe==h||j.equipe==a).map(j=>`<div class="j"><b>${e(j.nom)}</b> (${e(n(j.equipe))})<br>${overs(j.stats)}</div>`).join("")}
+function back(){const v=i=>$(i).value,f=B.filter(r=>(!v("fs")||r.season==v("fs"))&&(!v("ft")||r.gameType==v("ft"))&&(!v("fe")||r.homeTeam==v("fe")||r.awayTeam==v("fe"))&&(v("fb")=="Tous"||r.is_b2b==v("fb"))&&r.confidence>=+v("fc"));
+const c=k=>avg(f.map(r=>r[k]));
+$("bres").innerHTML=`<p><b>${f.length}</b> matchs · vainqueurs trouvés ${(c("correct")*100||0).toFixed(1)} % · Brier ${avg(f.map(r=>(r.prob_home-r.actual_win_h)**2))} · confiance moyenne ${c("confidence")}<br>Erreur moyenne : écart ${c("err_margin")}, total ${c("err_total")}, 1re MT ${c("err_ht1")}, 2e MT ${c("err_ht2")}, quart ${c("err_q_mean")}</p>`+
+table(["Date","Match","Repos","Conf.","Prédit","Réel","Err. écart","Err. total",""],f.slice(-400).reverse().map(r=>[r.date,r.homeTeam+" – "+r.awayTeam,r.h_rest+"/"+r.a_rest,r.confidence,Math.round(r.pred_h_score)+"-"+Math.round(r.pred_a_score),r.actual_h_score+"-"+r.actual_a_score,r.err_margin,r.err_total,r.correct?"✅":"❌"]))}
+function line(mu,a,p){let pk=(1+a*mu)**(-1/a),sf=1-pk,k=0,best=null;while(sf>=p&&k<80){best=[k,sf];pk*=(k+1/a)/(k+1)*(a*mu/(1+a*mu));sf-=pk;k++}return best}
+function jb(){const t=$("jt").value,q=$("jn").value.toLowerCase(),p=$("s").value/100;let n=0,w=0,an=0,er=[],rows=[];
+for(const r of J){const x=r.v[t];if(!x||($("js").value&&r.s!=$("js").value)||($("je").value&&r.t!=$("je").value)||(q&&!r.n.toLowerCase().includes(q)))continue;
+er.push(Math.abs(x[0]-x[1]));const l=line(x[0],x[2],p);if(l){n++;an+=l[1];w+=x[1]>l[0]}rows.push([r.d,r.n,r.o,x[0].toFixed(1),x[1],l?"+"+l[0]+",5":"–",l?(x[1]>l[0]?"✅":"❌"):""])}
+rows.sort((a,b)=>b[0].localeCompare(a[0]));
+$("jres").innerHTML=`<p><b>${n}</b> overs · réussis ${n?(w/n*100).toFixed(1):"–"} % (annoncés ${n?(an/n*100).toFixed(1):"–"} %) · erreur moyenne ${avg(er)}</p>`+table(["Date","Joueur","Contre","Prévu","Réel","Over",""],rows.slice(0,300))}
+async function tab(t){for(const k of"mpbj")$("t"+k).hidden=k!=t;if(!D)return;
+try{if(t=="p"){if(!P){P=await get("pred.json");opts("ph",P.equipes);opts("pa",P.equipes);$("pa").selectedIndex=1;for(const i of["pr","ps"]){opts(i,[1,2,3,4].map(x=>[x,x]));$(i).value=2}}pred()}
+if(t=="b"){if(!B){B=await get("bt.json");opts("fs",uniq(B.map(r=>r.season),"Toutes"));opts("ft",uniq(B.map(r=>r.gameType),"Tous"));opts("fe",uniq(B.flatMap(r=>[r.homeTeam,r.awayTeam]),"Toutes"))}back()}
+if(t=="j"){if(!J){J=await get("pbt.json");opts("js",uniq(J.map(r=>r.s),"Toutes"));opts("je",uniq(J.map(r=>r.t),"Toutes"));opts("jt",["Points","Passes","Rebonds","3 points"].map(x=>[x,x]))}jb()}}
+catch{alert("Données indisponibles, réessayez.")}}
+document.querySelector("nav").onclick=v=>v.target.dataset.t&&tab(v.target.dataset.t);
+for(const i of["ph","pa","pr","ps"])$(i).onchange=pred;for(const i of["fs","ft","fe","fb","fc"])$(i).onchange=back;for(const i of["js","je","jt","jn"])$(i).oninput=jb;
+$("s").oninput=()=>{draw();if(!$("tp").hidden&&P)pred();if(!$("tj").hidden&&J)jb()};load();
 </script></html>

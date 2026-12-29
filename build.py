@@ -76,7 +76,7 @@ def main():
                     playerteamId=team, opponentteamId=other, home=home, future=True))
     all_rows = pd.concat([ps.assign(future=False), pd.DataFrame(fut)], ignore_index=True)
 
-    players, quality = {}, {}
+    players, quality, pbt = {}, {}, {}
     for stat, label in STATS.items():
         df, X = features(all_rows, stat)
         past = (~df.future.astype(bool)) & (X.n >= 5)
@@ -94,6 +94,15 @@ def main():
             "moyenne10": round(float(np.mean(abs(y - X.loc[test, f"{stat}10"]))), 2),
             "annonce": round(float(dist(mu[ok]).sf(k[ok]).mean()*100)) if ok.any() else None,
             "reel": round(float(np.mean(y[ok] > k[ok])*100)) if ok.any() else None}
+        season = df.day.dt.year - (df.day.dt.month < 10)
+        for yr in sorted(season[past].unique())[-2:]:
+            tr, te = past & (season < yr), past & (season == yr) & (X.numMinutes10 >= 15)
+            if tr.sum() < 1000 or not te.any(): continue
+            model.fit(X[tr], df.loc[tr, stat])
+            for r, v, y in zip(df[te].itertuples(), model.predict(X[te]), df.loc[te, stat]):
+                row = pbt.setdefault((r.gameId, int(r.personId)), {"s": f"{yr}-{str(yr+1)[2:]}", "d": str(r.day.date()),
+                    "n": r.playerName, "t": m.TEAM_FR_LABELS[int(r.playerteamId)], "o": m.TEAM_FR_LABELS[int(r.opponentteamId)], "v": {}})
+                row["v"][label] = [round(float(v), 2), int(y), round(max(alpha, 1e-4), 4)]
         model.fit(X[past], df.loc[past, stat])
         f = df.future.astype(bool) & (X.numMinutes10 >= 15) & (X.n >= 5)
         for r, v in zip(df[f].itertuples(), np.clip(model.predict(X[f]), 0.05, None)):
@@ -110,6 +119,28 @@ def main():
             "joueurs": sorted([p for p in players.values() if p["equipe"] in (h, a)],
                               key=lambda p: -p["stats"].get("Points", {}).get("attendu", 0))})
     site = Path("site"); site.mkdir(exist_ok=True)
+    def dump(name, obj): (site/name).write_text(json.dumps(obj, ensure_ascii=False, allow_nan=False, separators=(",", ":")), encoding="utf-8")
+    dump("manifest.json", {"name": "NBA Predictor", "short_name": "NBA", "start_url": "./", "display": "standalone",
+         "background_color": "#111111", "theme_color": "#111111",
+         "icons": [{"src": f"assets/icon-{n}.png", "sizes": f"{n}x{n}", "type": "image/png"} for n in (192, 512)]})
+    cols = ["date","season","gameType","homeTeam","awayTeam","h_rest","a_rest","is_b2b","prob_home","confidence","actual_win_h","correct",
+            "pred_h_score","pred_a_score","actual_h_score","actual_a_score","err_margin","err_total","err_ht1","err_ht2","err_q_mean"]
+    bt = engine.backtest_df.reindex(columns=cols)
+    dump("bt.json", json.loads(bt.to_json(orient="records", double_precision=3)))
+    dump("pbt.json", list(pbt.values()))
+    # prédiction libre : toutes les affiches, repos de 1 à 4 jours
+    engine._predict_team_players = lambda *a: []
+    ids = sorted(engine.final_team_state, key=lambda i: m.TEAM_FR_LABELS[i])
+    grid = {}
+    for h in ids:
+        for a in ids:
+            if h == a: continue
+            for hr in range(1, 5):
+                for ar in range(1, 5):
+                    r = engine.predict_matchup(h, a, hr, ar)
+                    grid[f"{h}-{a}-{hr}-{ar}"] = [r["prob_home"], r["home_score"], r["away_score"], r["qh"], r["qa"]]
+    dump("pred.json", {"equipes": [[i, m.TEAM_FR_LABELS[i]] for i in ids], "grille": grid,
+         "joueurs": list(players.values())})
     shutil.copy("index.html", site)
     if Path("assets").is_dir(): shutil.copytree("assets", site/"assets", dirs_exist_ok=True)
     (site/"data.json").write_text(json.dumps({"genere": datetime.now(timezone.utc).isoformat(),
