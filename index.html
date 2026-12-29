@@ -1,0 +1,26 @@
+<!doctype html><html lang="fr"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="assets/icon-192.png">
+<title>NBA Predictor</title>
+<style>:root{color-scheme:light dark}body{font-family:system-ui;margin:0 auto;max-width:640px;padding:env(safe-area-inset-top) 12px 40px}
+.top{position:sticky;top:0;background:Canvas;padding:10px 0}input{width:100%}details{border:1px solid #8886;border-radius:12px;padding:12px;margin:10px 0}
+.j{margin-top:10px;border-top:1px solid #8884;padding-top:8px}.o{display:inline-block;background:#1a7f4b;color:#fff;border-radius:8px;padding:4px 8px;margin:4px 4px 0 0}small{opacity:.7}</style>
+<h2>NBA Predictor</h2><small id="maj">Chargement…</small>
+<div class="top"><label>Probabilité minimale : <b id="v"></b><input id="s" type="range" min="55" max="90" value="70"></label></div>
+<div id="m"></div><details><summary>Fiabilité mesurée</summary><div id="q"></div></details>
+<p><a href="https://www.kaggle.com/settings" target="_blank">Créer une clé API Kaggle</a></p>
+<p><small>Estimations statistiques, sans blessures ni compositions. Aucun pari n’est sûr.</small></p>
+<script>
+let D;const $=i=>document.getElementById(i),e=t=>String(t).replace(/[<>&]/g,"");
+function draw(){const s=$("s").value/100;$("v").textContent=$("s").value+" %";if(!D)return;
+const open=[...$("m").children].map(x=>x.open);
+$("m").innerHTML=D.matchs.map((g,i)=>`<details ${open[i]?"open":""}><summary><b>${e(g.dom)} – ${e(g.ext)}</b> (${g.date})<br>${e(g.vainqueur)} ${g.proba} % · ${g.score.join(" – ")}</summary>`+
+g.joueurs.map(j=>{const o=Object.entries(j.stats).map(([n,x])=>{let k=-1;while(k+1<x.p.length&&x.p[k+1]>=s)k++;
+return k<0?"":`<span class="o">${n} : plus de ${k},5 (${Math.round(x.p[k]*100)} %)</span>`}).join("");
+return o?`<div class="j"><b>${e(j.nom)}</b><br>${o}</div>`:""}).join("")+"</details>").join("");
+$("q").innerHTML=Object.entries(D.qualite).map(([n,q])=>`<p><b>${n}</b> : erreur moyenne ${q.erreur} (simple moyenne sur 10 matchs : ${q.moyenne10}). Overs annoncés à ${q.annonce} %, réussis à ${q.reel} %.</p>`).join("")}
+async function load(){try{D=JSON.parse(localStorage.d)}catch{}
+if(!D||Date.now()-Date.parse(D.genere)>864e5){try{const r=await fetch("data.json",{cache:"no-store"});if(r.ok){D=await r.json();try{localStorage.d=JSON.stringify(D)}catch{}}}catch{}}
+$("maj").textContent=D?"Données du "+new Date(D.genere).toLocaleString("fr-FR"):"Données indisponibles.";draw()}
+$("s").oninput=draw;load();
+</script></html>
