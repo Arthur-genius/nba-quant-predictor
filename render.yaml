@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: nba-quant-predictor
+    runtime: python
+    plan: standard
+    buildCommand: pip install -r requirements.txt
+    startCommand: python nba_predictor_mobile.py
+    healthCheckPath: /health
+    disk:
+      name: nba-predictor-data
+      mountPath: /var/data
+      sizeGB: 10
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: HOST
+        value: 0.0.0.0
+      - key: PORT
+        value: 10000
+      - key: NBA_DATA_DIR
+        value: /var/data
+      - key: KAGGLE_USERNAME
+        sync: false
+      - key: KAGGLE_KEY
+        sync: false
