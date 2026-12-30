@@ -12,9 +12,9 @@ h3{font-size:1.35rem;color:var(--teal);margin:18px 0 4px}small{color:var(--mute)
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:2;background:#000;padding:12px 0}.top b{color:var(--teal);font-size:1.2rem}
 input[type=range]{width:100%;appearance:none;-webkit-appearance:none;height:8px;border-radius:9px;background:var(--g)}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:5px solid var(--blue)}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin:4px 0 14px}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin:4px 0 14px}
 nav button{border:0;border-radius:10px;background:none;color:var(--mute);font:600 .85rem Barlow,system-ui,sans-serif;padding:10px 2px}
-body:has(#tm:not([hidden])) [data-t=m],body:has(#tp:not([hidden])) [data-t=p],body:has(#tb:not([hidden])) [data-t=b],body:has(#tj:not([hidden])) [data-t=j]{background:var(--g);color:#000}
+body:has(#tm:not([hidden])) [data-t=m],body:has(#tb:not([hidden])) [data-t=b],body:has(#tj:not([hidden])) [data-t=j]{background:var(--g);color:#000}
 label{display:block;margin:10px 0;color:var(--mute);font-weight:500}
 select,input:not([type=range]){display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;padding:10px 12px;color:#f2f7fc;background:var(--card);border:1px solid var(--line);border-radius:10px}
 :focus-visible{outline:2px solid var(--teal);outline-offset:2px}
@@ -29,41 +29,33 @@ table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap;font
 </style>
 <h2>NBA Predictor</h2><small id="maj">Chargement…</small>
 <div class="top"><label>Probabilité minimale : <b id="v"></b><input id="s" type="range" min="55" max="90" value="70"></label></div>
-<nav><button data-t="m">Matchs</button><button data-t="p">Prédiction</button><button data-t="b">Backtest</button><button data-t="j">Backtest joueurs</button></nav>
+<nav><button data-t="m">Matchs</button><button data-t="b">Backtest</button><button data-t="j">Backtest joueurs</button></nav>
 <section id="tm"><div id="m"></div><details><summary>Fiabilité mesurée</summary><div id="q"></div></details></section>
-<section id="tp" hidden><label>Domicile <select id="ph"></select></label><label>Repos (jours) <select id="pr"></select></label>
-<label>Extérieur <select id="pa"></select></label><label>Repos (jours) <select id="ps"></select></label><div id="pres"></div></section>
 <section id="tb" hidden><label>Saison <select id="fs"></select></label><label>Type <select id="ft"></select></label><label>Équipe <select id="fe"></select></label>
 <label>Back-to-back <select id="fb"><option>Tous</option><option value="0">Sans back-to-back</option><option value="1">Avec back-to-back</option></select></label>
 <label>Confiance min. <input id="fc" type="number" min="0" max="95" step="5" value="0"></label><div id="bres"></div></section>
 <section id="tj" hidden><label>Saison <select id="js"></select></label><label>Équipe <select id="je"></select></label><label>Statistique <select id="jt"></select></label>
 <label>Joueur <input id="jn" placeholder="Nom"></label><div id="jres"></div></section>
-<p><a href="https://www.kaggle.com/settings" target="_blank">Créer une clé API Kaggle</a></p>
 <p><small>Estimations statistiques, sans blessures ni compositions. Aucun pari n’est sûr.</small></p>
 <script>
 let D;const $=i=>document.getElementById(i),e=t=>String(t).replace(/[<>&]/g,"");
 function draw(){const s=$("s").value/100;$("v").textContent=$("s").value+" %";if(!D)return;
 const open=[...$("m").children].map(x=>x.open);
-$("m").innerHTML=D.matchs.map((g,i)=>`<details ${open[i]?"open":""}><summary><b>${e(g.dom)} – ${e(g.ext)}</b> (${g.date})<br>${e(g.vainqueur)} ${g.proba} % · ${g.score.join(" – ")}</summary>`+
+$("m").innerHTML=D.matchs.map((g,i)=>`<details ${open[i]?"open":""}><summary><b>${e(g.dom)} – ${e(g.ext)}</b> (${g.date})<br>${e(g.vainqueur)} ${g.proba} % · ${g.score.join(" – ")}</summary>`+(g.qh?`<p><small>Quarts-temps : ${g.qh.join(" · ")}<br>contre ${g.qa.join(" · ")}</small></p>`:"")+
 g.joueurs.map(j=>{const o=Object.entries(j.stats).map(([n,x])=>{let k=-1;while(k+1<x.p.length&&x.p[k+1]>=s)k++;
 return k<0?"":`<span class="o">${n} : plus de ${k},5 (${Math.round(x.p[k]*100)} %)</span>`}).join("");
 return o?`<div class="j"><b>${e(j.nom)}</b><br>${o}</div>`:""}).join("")+"</details>").join("");
 $("q").innerHTML=Object.entries(D.qualite).map(([n,q])=>`<p><b>${n}</b> : erreur moyenne ${q.erreur} (simple moyenne sur 10 matchs : ${q.moyenne10}). Overs annoncés à ${q.annonce} %, réussis à ${q.reel} %.</p>`).join("")}
 async function load(){try{D=JSON.parse(localStorage.d)}catch{}
-if(!D||Date.now()-Date.parse(D.genere)>864e5){try{const r=await fetch("data.json",{cache:"no-store"});if(r.ok){D=await r.json();try{localStorage.d=JSON.stringify(D)}catch{}}}catch{}}
+try{const r=await fetch("data.json",{cache:"no-store"});if(r.ok){D=await r.json();try{localStorage.d=JSON.stringify(D)}catch{}}}catch{}
 $("maj").textContent=D?"Données du "+new Date(D.genere).toLocaleString("fr-FR"):"Données indisponibles.";draw()}
-let P,B,J;
+let B,J;
 const get=f=>fetch(f+"?v="+encodeURIComponent(D.genere)).then(r=>r.json());
 const opts=(id,l)=>$(id).innerHTML=l.map(([v,t])=>`<option value="${v}">${e(t)}</option>`).join("");
 const uniq=(a,all)=>[["",all],...[...new Set(a)].sort().map(x=>[x,x])];
 const avg=a=>{a=a.filter(x=>x!=null);return a.length?(a.reduce((s,x)=>s+x,0)/a.length).toFixed(2):"–"};
 const table=(h,r)=>`<div class="x"><table><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr>${r.map(l=>`<tr>${l.map(x=>`<td>${e(x??"–")}</td>`).join("")}</tr>`).join("")}</table></div>`;
 function overs(stats){const s=$("s").value/100;return Object.entries(stats).map(([n,x])=>{let k=-1;while(k+1<x.p.length&&x.p[k+1]>=s)k++;return k<0?"":`<span class="o">${n} : plus de ${k},5 (${Math.round(x.p[k]*100)} %)</span>`}).join("")}
-function pred(){const h=$("ph").value,a=$("pa").value,r=P.grille[[h,a,$("pr").value,$("ps").value].join("-")];
-if(!r){$("pres").textContent="Choisissez deux équipes différentes.";return}const[p,x,y,qh,qa]=r,n=i=>P.equipes.find(t=>t[0]==i)[1];
-$("pres").innerHTML=`<h3>${e(p>=50?n(h):n(a))} : ${Math.max(p,100-p).toFixed(1)} %</h3><p>Score ${x} – ${y} · écart ${(x-y).toFixed(1)} · total ${(x+y).toFixed(1)}</p>`+
-table(["Équipe","Q1","Q2","Q3","Q4"],[[n(h),...qh],[n(a),...qa]])+`<p><small>Joueurs : projection de leur prochain match, non ajustée à cette affiche.</small></p>`+
-P.joueurs.filter(j=>j.equipe==h||j.equipe==a).map(j=>`<div class="j"><b>${e(j.nom)}</b> (${e(n(j.equipe))})<br>${overs(j.stats)}</div>`).join("")}
 function back(){const v=i=>$(i).value,f=B.filter(r=>(!v("fs")||r.season==v("fs"))&&(!v("ft")||r.gameType==v("ft"))&&(!v("fe")||r.homeTeam==v("fe")||r.awayTeam==v("fe"))&&(v("fb")=="Tous"||r.is_b2b==v("fb"))&&r.confidence>=+v("fc"));
 const c=k=>avg(f.map(r=>r[k]));
 $("bres").innerHTML=`<p><b>${f.length}</b> matchs · vainqueurs trouvés ${(c("correct")*100||0).toFixed(1)} % · Brier ${avg(f.map(r=>(r.prob_home-r.actual_win_h)**2))} · confiance moyenne ${c("confidence")}<br>Erreur moyenne : écart ${c("err_margin")}, total ${c("err_total")}, 1re MT ${c("err_ht1")}, 2e MT ${c("err_ht2")}, quart ${c("err_q_mean")}</p>`+
@@ -74,12 +66,11 @@ for(const r of J){const x=r.v[t];if(!x||($("js").value&&r.s!=$("js").value)||($(
 er.push(Math.abs(x[0]-x[1]));const l=line(x[0],x[2],p);if(l){n++;an+=l[1];w+=x[1]>l[0]}rows.push([r.d,r.n,r.o,x[0].toFixed(1),x[1],l?"+"+l[0]+",5":"–",l?(x[1]>l[0]?"✅":"❌"):""])}
 rows.sort((a,b)=>b[0].localeCompare(a[0]));
 $("jres").innerHTML=`<p><b>${n}</b> overs · réussis ${n?(w/n*100).toFixed(1):"–"} % (annoncés ${n?(an/n*100).toFixed(1):"–"} %) · erreur moyenne ${avg(er)}</p>`+table(["Date","Joueur","Contre","Prévu","Réel","Over",""],rows.slice(0,300))}
-async function tab(t){for(const k of"mpbj")$("t"+k).hidden=k!=t;if(!D)return;
-try{if(t=="p"){if(!P){P=await get("pred.json");opts("ph",P.equipes);opts("pa",P.equipes);$("pa").selectedIndex=1;for(const i of["pr","ps"]){opts(i,[1,2,3,4].map(x=>[x,x]));$(i).value=2}}pred()}
-if(t=="b"){if(!B){B=await get("bt.json");opts("fs",uniq(B.map(r=>r.season),"Toutes"));opts("ft",uniq(B.map(r=>r.gameType),"Tous"));opts("fe",uniq(B.flatMap(r=>[r.homeTeam,r.awayTeam]),"Toutes"))}back()}
+async function tab(t){for(const k of"mbj")$("t"+k).hidden=k!=t;if(!D)return;
+try{if(t=="b"){if(!B){B=await get("bt.json");opts("fs",uniq(B.map(r=>r.season),"Toutes"));opts("ft",uniq(B.map(r=>r.gameType),"Tous"));opts("fe",uniq(B.flatMap(r=>[r.homeTeam,r.awayTeam]),"Toutes"))}back()}
 if(t=="j"){if(!J){J=await get("pbt.json");opts("js",uniq(J.map(r=>r.s),"Toutes"));opts("je",uniq(J.map(r=>r.t),"Toutes"));opts("jt",["Points","Passes","Rebonds","3 points"].map(x=>[x,x]))}jb()}}
 catch{alert("Données indisponibles, réessayez.")}}
 document.querySelector("nav").onclick=v=>v.target.dataset.t&&tab(v.target.dataset.t);
-for(const i of["ph","pa","pr","ps"])$(i).onchange=pred;for(const i of["fs","ft","fe","fb","fc"])$(i).onchange=back;for(const i of["js","je","jt","jn"])$(i).oninput=jb;
-$("s").oninput=()=>{draw();if(!$("tp").hidden&&P)pred();if(!$("tj").hidden&&J)jb()};load();
+for(const i of["fs","ft","fe","fb","fc"])$(i).onchange=back;for(const i of["js","je","jt","jn"])$(i).oninput=jb;
+$("s").oninput=()=>{draw();if(!$("tj").hidden&&J)jb()};load();
 </script></html>
